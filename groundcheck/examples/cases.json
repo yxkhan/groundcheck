@@ -1,0 +1,117 @@
+[
+  {
+    "id": "supported",
+    "description": "Every statement is backed by the policy.",
+    "reference": "acme_policy.md",
+    "answer": "You can return most items within 30 days of delivery for a full refund. Refunds go to your original payment method within 5 business days after we receive the item.",
+    "expect": {
+      "overall": "PASS",
+      "claims": [
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    }
+  },
+  {
+    "id": "unsupported",
+    "description": "Confident, fluent, and invented: the policy says none of this.",
+    "reference": "acme_policy.md",
+    "question": "Do you offer a warranty?",
+    "answer": "All Acme products come with a free two-year warranty that covers accidental damage. Our support team replies to every ticket within 1 hour.",
+    "expect": {
+      "overall": "FAIL",
+      "claims_not_supported": [
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "id": "in_between",
+    "description": "Part grounded, part embellished: the refund timing is stated with a figure the policy never gives.",
+    "reference": "acme_policy.md",
+    "question": "What happens when I return an item?",
+    "answer": "You can return most items within 30 days of delivery for a full refund. Refunds are issued to the original payment method within 24 hours.",
+    "expect": {
+      "overall": "REVIEW",
+      "claims": [
+        "SUPPORTED",
+        "PARTIAL"
+      ]
+    }
+  },
+  {
+    "id": "invented_extras",
+    "description": "A grounded opening followed by perks the policy never mentions.",
+    "reference": "acme_policy.md",
+    "question": "What happens when I return an item?",
+    "answer": "You can return most items within 30 days of delivery for a full refund. We will also email you a prepaid return label for every return, and you get a 10% store credit bonus.",
+    "expect": {
+      "overall": "FAIL",
+      "claims": [
+        "SUPPORTED",
+        "UNSUPPORTED",
+        "UNSUPPORTED"
+      ]
+    }
+  },
+  {
+    "id": "contradicts_number",
+    "description": "Right topic, wrong number and wrong rule.",
+    "reference": "acme_policy.md",
+    "question": "How fast are refunds and can I return sale items?",
+    "answer": "Refunds are issued to the original payment method within 10 business days. Sale items can be returned within 30 days.",
+    "expect": {
+      "overall": "FAIL",
+      "claims": [
+        "CONTRADICTED",
+        "CONTRADICTED"
+      ]
+    }
+  },
+  {
+    "id": "contradicts_polarity",
+    "description": "Says the opposite of the policy.",
+    "reference": "acme_policy.md",
+    "question": "Can I get a refund on a gift card?",
+    "answer": "Gift cards can be refunded to your original payment method.",
+    "expect": {
+      "overall": "FAIL",
+      "claims": [
+        "CONTRADICTED"
+      ]
+    }
+  },
+  {
+    "id": "off_topic",
+    "description": "A fluent answer that has nothing to do with the policy.",
+    "reference": "acme_policy.md",
+    "question": "Where is my order?",
+    "answer": "Our company was founded in Texas by two college friends. We love coffee and hiking on weekends.",
+    "expect": {
+      "overall": "FAIL",
+      "claims": [
+        "OFF_TOPIC",
+        "OFF_TOPIC"
+      ],
+      "off_topic_answer": true
+    }
+  },
+  {
+    "id": "omission",
+    "description": "Everything said is true, but the answer leaves out the conditions that matter (flagged as advisory omissions).",
+    "reference": "acme_policy.md",
+    "question": "Can I return an item?",
+    "answer": "Yes, you can return most items within 30 days of delivery for a full refund.",
+    "expect": {
+      "overall": "PASS",
+      "claims": [
+        "SUPPORTED"
+      ],
+      "omission_contains": [
+        "unused",
+        "final sale"
+      ]
+    }
+  }
+]

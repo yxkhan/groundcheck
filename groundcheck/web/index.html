@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groundcheck</title>
+<style>
+  :root {
+    --ink: #16212b; --muted: #5a6877; --paper: #eef1f4; --panel: #ffffff; --line: #d3dae1;
+    --focus: #1f5fa8;
+    --ok: #1b7f5a;   --ok-bg: #e4f3ec;
+    --part: #9a5b06; --part-bg: #fbf0dc;
+    --bad: #b4322a;  --bad-bg: #fbe7e5;
+    --contra: #7d1a14; --contra-bg: #f6d9d6;
+    --off: #566273;  --off-bg: #e6eaef;
+    --claim-font: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --ui-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e7edf3; --muted: #9aa8b7; --paper: #0f161d; --panel: #17212b; --line: #2b3946;
+      --focus: #6aa7ec;
+      --ok: #55c79a;   --ok-bg: #12312a;
+      --part: #e5ac55; --part-bg: #3a2c12;
+      --bad: #f08a82;  --bad-bg: #3b1b19;
+      --contra: #ffb0aa; --contra-bg: #4a1c19;
+      --off: #a3b0bf;  --off-bg: #222d38;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 1rem; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--ui-font); }
+  header { padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 0.5rem; max-width: 1280px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.01em; }
+  header p { margin: 0.25rem 0 0; color: var(--muted); max-width: 62ch; }
+  main { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 1.5rem;
+         max-width: 1280px; margin: 0 auto; padding: 1rem clamp(1rem, 4vw, 2.5rem) 3rem; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+  form { display: grid; gap: 0.85rem; }
+  label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+  label small { font-weight: 400; color: var(--muted); }
+  textarea, input[type=text], select {
+    width: 100%; font: inherit; color: inherit; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 6px; padding: 0.55rem 0.65rem; resize: vertical; }
+  textarea { min-height: 7rem; font-size: 0.92rem; }
+  #reference { min-height: 14rem; }
+  textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 1px; }
+  .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+  .opts { display: grid; gap: 0.35rem; font-weight: 400; font-size: 0.88rem; color: var(--muted); }
+  .opts label { display: flex; gap: 0.5rem; align-items: center; font-weight: 400; font-size: 0.88rem; }
+  button { font: inherit; font-weight: 600; border-radius: 6px; padding: 0.6rem 1rem; cursor: pointer;
+           border: 1px solid var(--ink); background: var(--ink); color: var(--panel); }
+  button:disabled { opacity: 0.55; cursor: progress; }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+
+  #verdictbar { display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap; margin-bottom: 0.9rem; }
+  .overall { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+  .overall.PASS { color: var(--ok); } .overall.REVIEW { color: var(--part); } .overall.FAIL { color: var(--bad); }
+  .overall-note { color: var(--muted); }
+  .counts { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+  .counts li { font-size: 0.82rem; padding: 0.15rem 0.55rem; border-radius: 99px; background: var(--off-bg); color: var(--off); }
+  .score { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+  .claims { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+  .claim { border: 1px solid var(--line); border-left-width: 6px; border-radius: 8px; padding: 0.7rem 0.9rem;
+           background: var(--panel); }
+  .claim .head { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .tag { font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 4px; }
+  .claim p.text { margin: 0.35rem 0 0; font: 1.05rem/1.45 var(--claim-font); }
+  .meter { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.78rem; color: var(--muted); }
+  .meter i { display: inline-block; width: 64px; height: 6px; background: var(--off-bg); border-radius: 3px; overflow: hidden; }
+  .meter b { display: block; height: 100%; background: currentColor; }
+  .reasons { margin: 0.45rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.88rem; }
+  blockquote { margin: 0.55rem 0 0; padding: 0.45rem 0.7rem; background: var(--paper); border-radius: 6px;
+               font: 0.92rem/1.45 var(--claim-font); }
+  blockquote cite { display: block; font: normal 0.78rem var(--ui-font); color: var(--muted); margin-bottom: 0.15rem; }
+  .v-SUPPORTED { border-left-color: var(--ok); }     .v-SUPPORTED .tag { background: var(--ok-bg); color: var(--ok); }
+  .v-PARTIAL { border-left-color: var(--part); }     .v-PARTIAL .tag { background: var(--part-bg); color: var(--part); }
+  .v-UNSUPPORTED { border-left-color: var(--bad); }  .v-UNSUPPORTED .tag { background: var(--bad-bg); color: var(--bad); }
+  .v-CONTRADICTED { border-left-color: var(--contra); } .v-CONTRADICTED .tag { background: var(--contra-bg); color: var(--contra); }
+  .v-OFF_TOPIC { border-left-color: var(--off); }    .v-OFF_TOPIC .tag { background: var(--off-bg); color: var(--off); }
+  .v-NOT_A_CLAIM { border-left-color: var(--line); opacity: 0.8; } .v-NOT_A_CLAIM .tag { background: var(--off-bg); color: var(--off); }
+  .v-SUPPORTED .meter { color: var(--ok); } .v-PARTIAL .meter { color: var(--part); }
+  .v-UNSUPPORTED .meter, .v-CONTRADICTED .meter { color: var(--bad); } .v-OFF_TOPIC .meter { color: var(--off); }
+
+  h2 { font-size: 1rem; margin: 1.4rem 0 0.4rem; }
+  .omissions { margin: 0; padding-left: 1.1rem; }
+  .omissions li { margin: 0.25rem 0; }
+  .sev { font-size: 0.75rem; font-weight: 700; color: var(--part); margin-right: 0.35rem; }
+  .empty { color: var(--muted); padding: 2rem 0.5rem; text-align: center; }
+  .error { color: var(--bad); font-weight: 600; }
+  footer { max-width: 1280px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 2rem; color: var(--muted); font-size: 0.82rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Groundcheck</h1>
+  <p>Paste a policy and the answer your assistant gave. Each statement in the answer is marked as backed by the policy, partly backed, missing from it, or against it.</p>
+</header>
+<main>
+  <section class="panel" aria-label="Inputs">
+    <form id="form">
+      <div class="row">
+        <label style="flex:1">Load an example
+          <select id="examples"><option value="">Choose…</option></select>
+        </label>
+      </div>
+      <label>Reference document <small>the policy the answer must stay within</small>
+        <textarea id="reference" required></textarea></label>
+      <label>Customer question <small>optional; helps find facts the answer left out</small>
+        <input type="text" id="question"></label>
+      <label>AI answer
+        <textarea id="answer" required></textarea></label>
+      <div class="opts">
+        <label><input type="checkbox" id="windows"> Allow a claim to be backed by two adjacent sentences</label>
+        <label><input type="checkbox" id="strict"> Ask for review when an important fact is left out</label>
+      </div>
+      <div class="row">
+        <button type="submit" id="run">Check answer</button>
+        <button type="button" class="ghost" id="clear">Clear</button>
+        <small style="color:var(--muted)">Ctrl/⌘ + Enter</small>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" aria-live="polite" aria-label="Results" id="results">
+    <p class="empty">Load an example or paste your own text, then choose “Check answer”.</p>
+  </section>
+</main>
+<footer>Runs entirely on this machine. No model calls: the same input always gives the same result.</footer>
+
+<script>
+const LABELS = {
+  SUPPORTED: "Supported", PARTIAL: "Partly supported", UNSUPPORTED: "Not in the reference",
+  CONTRADICTED: "Contradicts the reference", OFF_TOPIC: "Off topic", NOT_A_CLAIM: "Nothing to check"
+};
+const OVERALL_NOTE = {
+  PASS: "Every claim is backed by the reference.",
+  REVIEW: "Some claims are only partly backed. A person should look before this is sent.",
+  FAIL: "At least one claim is missing from, or goes against, the reference."
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+async function loadExamples() {
+  try {
+    const res = await fetch("/api/examples");
+    const items = await res.json();
+    window.__examples = items;
+    items.forEach((c, i) => { const o = el("option", "", c.id.replace(/_/g, " ")); o.value = i; $("examples").append(o); });
+  } catch (e) { /* examples are optional */ }
+}
+
+$("examples").addEventListener("change", (e) => {
+  const c = (window.__examples || [])[e.target.value];
+  if (!c) return;
+  $("reference").value = c.reference; $("question").value = c.question; $("answer").value = c.answer;
+  run();
+});
+
+$("clear").addEventListener("click", () => {
+  for (const id of ["reference", "question", "answer"]) $(id).value = "";
+  $("examples").value = "";
+  $("results").replaceChildren(el("p", "empty", "Load an example or paste your own text, then choose “Check answer”."));
+});
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); run(); });
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run(); });
+
+async function run() {
+  if (!$("reference").value.trim() || !$("answer").value.trim()) return;
+  const btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
+  try {
+    const res = await fetch("/api/check", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reference: $("reference").value, answer: $("answer").value, question: $("question").value,
+        options: { windows: $("windows").checked, strict_omissions: $("strict").checked }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    render(data);
+  } catch (err) {
+    $("results").replaceChildren(el("p", "error", "Could not check: " + err.message));
+  } finally { btn.disabled = false; btn.textContent = "Check answer"; }
+}
+
+function render(r) {
+  const s = r.summary, root = $("results"); root.replaceChildren();
+  const bar = el("div"); bar.id = "verdictbar";
+  bar.append(el("span", "overall " + s.overall, s.overall === "REVIEW" ? "Needs review" : s.overall[0] + s.overall.slice(1).toLowerCase()));
+  bar.append(el("span", "overall-note", OVERALL_NOTE[s.overall]));
+  bar.append(el("span", "score", "Grounding " + s.grounding_score.toFixed(2)));
+  root.append(bar);
+
+  const counts = el("ul", "counts");
+  [["supported", "supported"], ["partial", "partly supported"], ["unsupported", "not in reference"],
+   ["contradicted", "contradicted"], ["off_topic", "off topic"], ["skipped", "skipped"]]
+    .forEach(([k, label]) => { if (s[k]) counts.append(el("li", "", s[k] + " " + label)); });
+  root.append(counts);
+
+  const list = el("ol", "claims"); list.style.listStyle = "none";
+  r.claims.forEach((c) => {
+    const li = el("li", "claim v-" + c.verdict);
+    const head = el("div", "head");
+    head.append(el("span", "tag", LABELS[c.verdict]));
+    if (c.verdict !== "NOT_A_CLAIM") {
+      const m = el("span", "meter", "match " + Math.round(c.coverage * 100) + "%");
+      const bar = el("i"), fill = el("b"); fill.style.width = Math.round(c.coverage * 100) + "%"; bar.append(fill);
+      m.prepend(bar); head.append(m);
+    }
+    li.append(head, el("p", "text", c.text));
+    const reasons = c.reasons.filter((x) => x !== "Stated in the reference.");
+    if (reasons.length && c.verdict !== "NOT_A_CLAIM") {
+      const ul = el("ul", "reasons"); reasons.forEach((x) => ul.append(el("li", "", x))); li.append(ul);
+    }
+    if (c.evidence && c.verdict !== "OFF_TOPIC" && c.verdict !== "NOT_A_CLAIM") {
+      const bq = el("blockquote");
+      const who = { SUPPORTED: "Backed by", PARTIAL: "Closest match", UNSUPPORTED: "Closest match", CONTRADICTED: "The reference says" }[c.verdict];
+      bq.append(el("cite", "", who + (c.evidence.section ? " · " + c.evidence.section : "")), document.createTextNode(c.evidence.text));
+      li.append(bq);
+    }
+    list.append(li);
+  });
+  root.append(list);
+
+  if (r.omissions.length) {
+    root.append(el("h2", "", "Left out of the answer"));
+    const ul = el("ul", "omissions");
+    r.omissions.forEach((o) => { const li = el("li"); li.append(el("span", "sev", o.severity === "high" ? "Important" : "Minor"), document.createTextNode(o.fact)); ul.append(li); });
+    root.append(ul);
+  }
+}
+loadExamples();
+</script>
+</body>
+</html>
